@@ -2,3 +2,5 @@
 data/raw/
 __pycache__
 __init__.py
+raresight.egg-info/
+.pytest_cache/

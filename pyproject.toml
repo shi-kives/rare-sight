@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raresight"
+version = "0.1.0"
+description = "Few-shot histopathology image classification and retrieval API"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "Pillow>=10.0",
+    "torch>=2.1",
+    "torchvision>=0.16",
+    "timm>=0.9",
+    "chromadb>=0.4",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.0",
+    "scikit-learn>=1.3",
+    "scipy>=1.11",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",
+]
+training = [
+    "medmnist>=3.0",
+    "matplotlib>=3.8",
+    "pandas>=2.0",
+]
+
+[tool.setuptools]
+include-package-data = true
+package-dir = { "raresight" = "src" }
+packages = [
+    "raresight",
+    "raresight.continual",
+    "raresight.data",
+    "raresight.evaluation",
+    "raresight.models",
+    "raresight.retrieval",
+    "raresight.training",
+    "raresight.uncertainty",
+    "api",
+    "api.routes",
+    "api.schemas",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
