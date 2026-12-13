@@ -5,7 +5,7 @@ from sklearn.metrics import f1_score, recall_score, precision_score, confusion_m
 from tqdm import tqdm
 from ..models.episodic_sampler import sample_episode
 from ..models.proto_net import prototypical_forward, compute_prototypes
-from ..data.mapping import CLASS_MAPPING_NAMES
+from data.mapping import CLASS_MAPPING_NAMES
 
 def evaluate(model, dataset, class_index, available_classes, n_way, k_shot, q_query, n_episodes, device, seed=42):
     was_training = model.training
