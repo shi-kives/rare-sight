@@ -32,18 +32,35 @@ class FakeCollection:
             if entry_id in self.data:
                 self.data[entry_id]['embedding'] = np.asarray(emb)
 
+    def _matches_where(self, metadata, where):
+        if where is None:
+            return True
+        if '$and' in where:
+            return all(self._matches_where(metadata, condition) for condition in where['$and'])
+        if '$or' in where:
+            return any(self._matches_where(metadata, condition) for condition in where['$or'])
+
+        for key, expected in where.items():
+            actual = metadata.get(key)
+            if isinstance(expected, dict):
+                if '$ne' in expected and actual == expected['$ne']:
+                    return False
+                if '$eq' in expected and actual != expected['$eq']:
+                    return False
+            elif actual != expected:
+                return False
+        return True
+
     def delete(self, ids=None, where=None):
         if ids is not None:
             for entry_id in ids:
                 self.data.pop(entry_id, None)
 
         if where is not None:
-            to_delete = []
-
-            for entry_id, item in self.data.items():
-                if all(item['metadata'].get(k) == v for k, v in where.items()):
-                    to_delete.append(entry_id)
-
+            to_delete = [
+                entry_id for entry_id, item in self.data.items()
+                if self._matches_where(item['metadata'], where)
+            ]
             for entry_id in to_delete:
                 self.data.pop(entry_id, None)
 
@@ -51,9 +68,8 @@ class FakeCollection:
         items = []
 
         for entry_id, item in self.data.items():
-            if where is not None and not all(item['metadata'].get(k) == v for k, v in where.items()):
+            if not self._matches_where(item['metadata'], where):
                 continue
-
             items.append((entry_id, item))
 
         return {
@@ -62,7 +78,6 @@ class FakeCollection:
             'documents': [item['document'] for entry_id, item in items],
             'metadatas': [item['metadata'] for entry_id, item in items]
         }
-
     def query(self, query_embeddings, n_results, include, where=None):
         query = np.asarray(query_embeddings[0])
         candidates = []

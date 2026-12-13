@@ -251,7 +251,7 @@ def evaluate_test(split_config, seed, model_path=None):
     if checkpoint.get('novel_classes') != split['novel_classes']:
         raise ValueError("checkpoint novel classes do not match the requested split configuration.")
 
-    model = EmbeddingGenerator(CONFIG['backbone'], CONFIG['embed_dim']).to(device)
+    model = EmbeddingGenerator(CONFIG['backbone'], CONFIG['embed_dim'], pretrained=False).to(device)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
 

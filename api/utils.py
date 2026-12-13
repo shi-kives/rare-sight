@@ -87,6 +87,7 @@ def load_model(path: str, config: dict, device: torch.device) -> torch.nn.Module
     model = EmbeddingGenerator(
         backbone=config.get("backbone", "resnet18"),
         embed_dim=config.get("embed_dim", config.get("embedding_dim", 128)),
+        pretrained=False,
     )
 
     state_dict = torch.load(checkpoint_path, map_location=device)

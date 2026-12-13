@@ -129,7 +129,7 @@ if __name__ == '__main__':
         print("data loaded:", data_pathmnist)
 
     # The backbone must match the checkpoint architecture.
-    model = EmbeddingGenerator('resnet18', embed_dim=128)
+    model = EmbeddingGenerator('resnet18', embed_dim=128, pretrained=False)
 
     # Replace this with the actual ResNet18 checkpoint filename in your models directory.
     checkpoint_path = os.path.join(project_root, 'models', 'best_model_resnet18.pt')

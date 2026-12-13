@@ -40,7 +40,6 @@ include-package-data = true
 package-dir = { "raresight" = "src" }
 packages = [
     "raresight",
-    "raresight.continual",
     "raresight.data",
     "raresight.evaluation",
     "raresight.models",
