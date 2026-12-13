@@ -5,3 +5,12 @@ __init__.py
 raresight.egg-info/
 .pytest_cache/
 data/cache/
+chroma_store/
+data/chroma_db/
+data/processed/support_images/
+data/feedback_log.jsonl
+data/class_metadata.json
+data/users.sqlite3
+frontend/node_modules/
+frontend/dist/
+train_embeddings.npy

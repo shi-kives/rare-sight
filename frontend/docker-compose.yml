@@ -1,0 +1,20 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../data:/app/data
+      - ../results/models:/app/results/models:ro
+      - ../chroma_store:/app/chroma_store
+    environment:
+      MODEL_PATH: /app/results/models/best_model_efficientnet_b3.pt
+      CHROMA_PERSIST_DIR: /app/chroma_store
+  ui:
+    build: .
+    ports:
+      - "3000:80"
+    depends_on:
+      - api

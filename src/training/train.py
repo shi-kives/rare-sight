@@ -19,7 +19,9 @@ from src.evaluation.evaluate import evaluate
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
 mlflow.set_experiment("/training-eval")
 
-SEED = 42
+SEEDS = [42, 123, 2026]
+SPLIT_NAME = "split_A"
+SPLIT_PATH = f"split_quality/configs/{SPLIT_NAME}.json"
 
 def set_seed(seed):
     random.seed(seed)
@@ -29,9 +31,8 @@ def set_seed(seed):
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-set_seed(SEED)
 
-with open('data/split.json', 'r', encoding = 'utf-8') as file:
+with open(SPLIT_PATH, 'r', encoding = 'utf-8') as file:
     data = json.load(file)
     print("data loaded: ", data)
 
@@ -52,7 +53,8 @@ CONFIG = {
     'novel_classes': data['novel_classes'],
 }
 
-def train():
+def train(seed):
+    set_seed(seed)
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print("training on device: ", device)
 
@@ -104,7 +106,7 @@ def train():
             train_loss = sum(epoch_losses) / len(epoch_losses)
             train_accuracy = sum(epoch_accuracies) / len(epoch_accuracies)
 
-            val_accuracy, val_conf_int, val_metrics = evaluate(model, val_dataset, val_class_idx, CONFIG['base_classes'], CONFIG['n_way'], CONFIG['k_shot'], CONFIG['q_query'], CONFIG['val_episodes'], device)
+            val_accuracy, val_conf_int, val_metrics = evaluate(model, val_dataset, val_class_idx, CONFIG['base_classes'], CONFIG['n_way'], CONFIG['k_shot'], CONFIG['q_query'], CONFIG['val_episodes'], device, seed=seed)
 
             print(f"-- epoch {epoch + 1}/{CONFIG['n_epochs']} --")
             print(f"training loss: {train_loss:.4f}, training accuracy: {train_accuracy:.4f}, validation accuracy: {val_accuracy:.4f} +- {val_conf_int:.4f}")
@@ -144,16 +146,17 @@ def train():
                     "config": CONFIG,
                     "epoch": epoch,
                     "best_val_accuracy": best_val_accuracy,
-                    "seed": 42
+                    "seed": seed
                 }
                 
-                model_path = f"results/models/best_model_{CONFIG['backbone']}.pt"
+                model_path = f"results/split_quality/results/models/{SPLIT_NAME}/eb3_seed_{seed}.pt"
                 os.makedirs(os.path.dirname(model_path), exist_ok=True)
                 torch.save(checkpoint, model_path)
                 print(f"saved best model with val accuracy: {val_accuracy:.4f}")
 
 
-def evaluate_test():
+def evaluate_test(seed):
+    set_seed(seed)
     print("test evaluation started")
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -165,14 +168,14 @@ def evaluate_test():
         test_dataset = PathMNISTDataset(split = 'test', transform = get_transform('path', 'test'))
         test_class_idx = build_class_index(dataset = test_dataset)
 
-        model_path = f"results/models/best_model_{CONFIG['backbone']}.pt"
+        model_path = f"results/split_quality/{SPLIT_NAME}/seed_{seed}/models/best_model_{CONFIG['backbone']}.pt"
         checkpoint = torch.load(model_path, map_location=device, weights_only=False)
         model.load_state_dict(checkpoint["model_state_dict"])
         model.eval()
 
-        test_acc_5shot, test_ci_5shot, test_metrics_5shot = evaluate(model = model, dataset = test_dataset, class_index = test_class_idx, available_classes = CONFIG['novel_classes'], n_way = 3, k_shot = 5, q_query = 15, n_episodes = 600, device = device)
+        test_acc_5shot, test_ci_5shot, test_metrics_5shot = evaluate(model = model, dataset = test_dataset, class_index = test_class_idx, available_classes = CONFIG['novel_classes'], n_way = 3, k_shot = 5, q_query = 15, n_episodes = 600, device = device, seed=seed)
 
-        test_acc_1shot, test_ci_1shot, test_metrics_1shot = evaluate(model = model, dataset = test_dataset, class_index = test_class_idx, available_classes = CONFIG['novel_classes'], n_way = 3, k_shot = 1, q_query = 15, n_episodes = 600, device = device)
+        test_acc_1shot, test_ci_1shot, test_metrics_1shot = evaluate(model = model, dataset = test_dataset, class_index = test_class_idx, available_classes = CONFIG['novel_classes'], n_way = 3, k_shot = 1, q_query = 15, n_episodes = 600, device = device, seed=seed)
 
         print("\n---- final results ---")
         print("1. Accuracy")
@@ -220,5 +223,6 @@ def evaluate_test():
         plt.close(fig2)
 
 if __name__ == '__main__':
-    train()
-    evaluate_test()
+    for seed in SEEDS:
+        train(seed)
+        evaluate_test(seed)

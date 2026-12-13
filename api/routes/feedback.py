@@ -3,9 +3,10 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from api.schemas.models import FeedbackRequest, FeedbackResponse
+from api.routes.auth import require_user
 
 logger = logging.getLogger("uvicorn")
 router = APIRouter(tags=["feedback"])
@@ -13,7 +14,7 @@ FEEDBACK_LOG_FILE = Path(__file__).resolve().parents[2] / "data" / "feedback_log
 
 
 @router.post("/feedback", response_model=FeedbackResponse)
-async def submit_feedback(feedback_data: FeedbackRequest):
+async def submit_feedback(feedback_data: FeedbackRequest, _user=Depends(require_user)):
     """
     Record clinician verification or correction for a diagnosis.
     """
