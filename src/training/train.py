@@ -20,7 +20,7 @@ mlflow.set_tracking_uri("sqlite:///mlflow.db")
 mlflow.set_experiment("/training-eval")
 
 SEEDS = [42, 123]
-SPLIT_NAME = "split_D"
+SPLIT_NAME = "split_A"
 SPLIT_PATH = f"split_quality/configs/{SPLIT_NAME}.json"
 
 def set_seed(seed):
@@ -170,7 +170,7 @@ def evaluate_test(seed):
         test_dataset = PathMNISTDataset(split = 'test', transform = get_transform('path', 'test'))
         test_class_idx = build_class_index(dataset = test_dataset)
 
-        model_path =  f"results/split_quality/results/models/{SPLIT_NAME}/eb3_seed_{seed}.pt"
+        model_path =  f"split_quality/results/models/{SPLIT_NAME}/eb3_seed_{seed}.pt"
         checkpoint = torch.load(model_path, map_location=device, weights_only=False)
         model.load_state_dict(checkpoint["model_state_dict"])
         model.eval()
