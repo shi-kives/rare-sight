@@ -20,7 +20,7 @@ mlflow.set_tracking_uri("sqlite:///mlflow.db")
 mlflow.set_experiment("/training-eval")
 
 SEEDS = [42, 123]
-SPLIT_NAME = "split_B"
+SPLIT_NAME = "split_C"
 SPLIT_PATH = f"split_quality/configs/{SPLIT_NAME}.json"
 
 def set_seed(seed):
