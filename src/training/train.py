@@ -57,7 +57,10 @@ def train(seed):
     set_seed(seed)
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print("training on device: ", device)
+    model_path = f"results/split_quality/results/models/{SPLIT_NAME}/eb3_seed_{seed}.pt"
 
+    print("splitID: ", SPLIT_NAME, "split path: ", SPLIT_PATH)
+    print("base classes: ", CONFIG['base_classes'], "novel classes: ", CONFIG['novel_classes'])
     train_dataset = PathMNISTDataset('train', transform = get_transform('path', 'train'))
     val_dataset = PathMNISTDataset('val', transform = get_transform('path', 'test'))
 
@@ -149,10 +152,9 @@ def train(seed):
                     "seed": seed
                 }
                 
-                model_path = f"results/split_quality/results/models/{SPLIT_NAME}/eb3_seed_{seed}.pt"
                 os.makedirs(os.path.dirname(model_path), exist_ok=True)
                 torch.save(checkpoint, model_path)
-                print(f"saved best model with val accuracy: {val_accuracy:.4f}")
+                print(f"saved best model with val accuracy: {val_accuracy:.4f} to: {model_path}")
 
 
 def evaluate_test(seed):
