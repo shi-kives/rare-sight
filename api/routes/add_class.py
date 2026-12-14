@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from PIL import Image, UnidentifiedImageError
 
 from api.schemas.models import AddClassResponse
-from api.utils import MAX_IMAGE_BYTES, embed_image, preprocess_image
+from api.utils import MAX_IMAGE_BYTES, display_class_name, embed_image, preprocess_image
 from api.routes.auth import require_user
 
 logger = logging.getLogger("uvicorn")
@@ -55,7 +55,12 @@ async def add_new_class(
     saved = []
     try:
         existing = state.prototypes_collection.get(include=["documents"])
-        existing_names = {str(v).strip().casefold() for v in (existing.get("documents") or [])}
+        existing_names = set()
+        for value in (existing.get("documents") or []):
+            value = str(value).strip()
+            display = display_class_name(value).strip()
+            existing_names.update({value.casefold(), display.casefold(),
+                                   safe_slug(value).casefold(), safe_slug(display).casefold()})
         if clean_name.casefold() in existing_names or slug.casefold() in existing_names:
             raise HTTPException(status_code=409, detail="This class is already registered.")
         if target_dir.exists():

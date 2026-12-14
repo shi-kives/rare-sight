@@ -47,6 +47,7 @@ packages = [
     "raresight.retrieval",
     "raresight.training",
     "raresight.uncertainty",
+    "raresight.continual",
     "api",
     "api.routes",
     "api.schemas",

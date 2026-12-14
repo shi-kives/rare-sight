@@ -1,4 +1,4 @@
-services:
+﻿services:
   api:
     build:
       context: ..
@@ -10,7 +10,7 @@ services:
       - ../results/models:/app/results/models:ro
       - ../chroma_store:/app/chroma_store
     environment:
-      MODEL_PATH: /app/results/models/best_model_efficientnet_b3.pt
+      MODEL_PATH: /app/results/models/best_model_efficientnet_b3_run2.pt
       CHROMA_PERSIST_DIR: /app/chroma_store
   ui:
     build: .
@@ -18,3 +18,4 @@ services:
       - "3000:80"
     depends_on:
       - api
+

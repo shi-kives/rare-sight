@@ -130,7 +130,7 @@ const FeedbackForm = ({
       <div className={styles.infoBox}>
         <span>ℹ </span>
         <span>
-          Your feedback is used to update the model's support index — confirmed cases improve future predictions for this condition.
+          Your feedback is saved for review and does not change model weights or the support index automatically.
         </span>
       </div>
 

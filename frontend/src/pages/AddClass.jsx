@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { addClassApi } from '../api/addClass.js';
+import { addClassApi, listClassesApi } from '../api/addClass.js';
 import { useToast } from '../context/ToastContext.jsx';
 import SupportedClasses from '../components/SupportedClasses.jsx';
 import styles from './AddClass.module.css';
@@ -27,38 +27,24 @@ const AddClass = () => {
   const [successData, setSuccessData] = useState(null);
   const [newAddedClass, setNewAddedClass] = useState('');
 
-  // Collect known classes to validate against duplicates
+  // The API index is the source of truth for duplicate class names.
   const [knownClasses, setKnownClasses] = useState([]);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('raresight_history');
-      const custom = JSON.parse(
-        localStorage.getItem('raresight_custom_classes') || '[]'
-      );
-      const set = new Set(custom);
-      if (stored) {
-        const history = JSON.parse(stored);
-        if (Array.isArray(history)) {
-          history.forEach((h) => {
-            if (h.prediction) set.add(h.prediction);
-            if (h.all_class_scores) {
-              Object.keys(h.all_class_scores).forEach((k) => set.add(k));
-            }
-          });
-        }
-      }
-      setKnownClasses(Array.from(set));
-    } catch {
-      setKnownClasses([]);
-    }
+    let active = true;
+    listClassesApi()
+      .then((items) => { if (active) setKnownClasses(items.map((item) => item.name)); })
+      .catch((error) => { if (import.meta.env.DEV) console.error('Could not load classes for duplicate check:', error); });
+    return () => { active = false; };
   }, [newAddedClass]);
 
   const handleFiles = (incomingFiles) => {
     setValidationError('');
     const incoming = Array.from(incomingFiles);
-    const valid = incoming.filter((file) => ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'].includes(file.type));
-    if (valid.length < incoming.length) showToast('Some files were ignored because they are not JPG, PNG, or WebP', 'info');
+    const validTypes = incoming.filter((file) => ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'].includes(file.type));
+    if (validTypes.length < incoming.length) showToast('Some files were ignored because they are not JPG, PNG, or WebP', 'info');
+    const valid = validTypes.filter((file) => file.size <= 10 * 1024 * 1024);
+    if (valid.length < validTypes.length) showToast('Some files were ignored because each image must be 10 MB or smaller.', 'info');
     const remaining = Math.max(0, 50 - images.length);
     if (valid.length > remaining) showToast('A maximum of 50 support images is allowed.', 'info');
     const accepted = valid.slice(0, remaining);
@@ -140,17 +126,6 @@ const AddClass = () => {
       setSuccessData(data);
       setNewAddedClass(trimmedName);
 
-      // Save to custom classes cache in localStorage
-      try {
-        const custom = JSON.parse(
-          localStorage.getItem('raresight_custom_classes') || '[]'
-        );
-        if (!custom.includes(trimmedName)) {
-          custom.push(trimmedName);
-          localStorage.setItem('raresight_custom_classes', JSON.stringify(custom));
-        }
-      } catch {}
-
       showToast(`Class "${trimmedName}" successfully indexed!`, 'success');
 
       // Reset form
@@ -224,8 +199,8 @@ const AddClass = () => {
                 className={styles.select}
               >
                 {MODALITIES.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
+                  <option key={m} value={m} disabled={m !== 'Histopathology'}>
+                    {m}{m !== 'Histopathology' ? ' (Unavailable)' : ''}
                   </option>
                 ))}
               </select>
@@ -259,7 +234,7 @@ const AddClass = () => {
                   accept=".png,.jpg,.jpeg,.webp"
                   multiple
                   className={styles.hiddenInput}
-                  onChange={(e) => handleFiles(e.target.files)}
+                  onChange={(e) => { handleFiles(e.target.files); e.target.value = ''; }}
                 />
                 <span className={styles.uploadIcon}>📁</span>
                 <span className={styles.dropText}>

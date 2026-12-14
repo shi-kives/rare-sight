@@ -1,0 +1,112 @@
+{
+  "known_class_accuracy_before": 0.9666666666666667,
+  "test_images": 40,
+  "fisher": {
+    "episodes": 2,
+    "tracked_tensors": 30,
+    "mean": 3.5101603164143796e-19,
+    "max": 2.3347548395481754e-14,
+    "nonzero_fraction": 0.9878844022750854,
+    "penalty_at_anchor": 0.0,
+    "normalization_scale": 2.8488727290424663e+18
+  },
+  "ewc_replay": {
+    "old_class_accuracy": 0.9666666666666667,
+    "old_class_accuracy_delta_vs_before": 0.0,
+    "four_class_balanced_accuracy": 0.7,
+    "four_class_macro_f1": 0.6992481203007519,
+    "per_class_recall": {
+      "0": 1.0,
+      "3": 0.9,
+      "5": 0.5,
+      "7": 0.4
+    },
+    "confusion_matrix_labels_0_3_5_7": [
+      [
+        10,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        9,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5,
+        5
+      ],
+      [
+        0,
+        0,
+        6,
+        4
+      ]
+    ],
+    "post_finetune_ewc_penalty": 0.007460389751940966,
+    "loss_final_epoch": {
+      "total": 0.057125985622406006,
+      "task": 0.04780702665448189,
+      "ewc": 0.006042625289410353,
+      "replay": 0.006552669685333967
+    }
+  },
+  "replay_only_control": {
+    "old_class_accuracy": 0.9666666666666667,
+    "old_class_accuracy_delta_vs_before": 0.0,
+    "four_class_balanced_accuracy": 0.725,
+    "four_class_macro_f1": 0.7224120908331435,
+    "per_class_recall": {
+      "0": 1.0,
+      "3": 0.9,
+      "5": 0.6,
+      "7": 0.4
+    },
+    "confusion_matrix_labels_0_3_5_7": [
+      [
+        10,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        9,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        4
+      ],
+      [
+        0,
+        0,
+        6,
+        4
+      ]
+    ],
+    "post_finetune_ewc_penalty": 0.009378580376505852,
+    "loss_final_epoch": {
+      "total": 0.41292911767959595,
+      "task": 0.3635037839412689,
+      "ewc": 0.0,
+      "replay": 0.09885067492723465
+    }
+  },
+  "ewc_vs_replay_only_old_accuracy_difference": 0.0,
+  "chroma_after_class5": {
+    "prototypes": 4,
+    "support_images": 18
+  },
+  "support_class5_count": 3,
+  "ewc_epochs": 5,
+  "lambda_ewc": 5.0,
+  "fisher_normalized_mean": 1.0
+}

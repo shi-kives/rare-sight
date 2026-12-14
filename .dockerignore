@@ -1,0 +1,12 @@
+﻿.git
+.venv
+__pycache__/
+**/__pycache__/
+*.py[cod]
+data/
+results/
+chroma_store/
+frontend/
+split_quality/
+tests/
+scripts/

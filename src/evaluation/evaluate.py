@@ -1,6 +1,7 @@
 import numpy as np
 import scipy.stats as stats
 import torch
+import re
 from sklearn.metrics import f1_score, recall_score, precision_score, confusion_matrix
 from tqdm import tqdm
 from ..models.episodic_sampler import sample_episode
@@ -8,7 +9,7 @@ from ..models.proto_net import prototypical_forward, compute_prototypes
 from data.mapping import CLASS_MAPPING_NAMES
 
 def evaluate(model, dataset, class_index, available_classes, n_way, k_shot, q_query, n_episodes, device, seed=42):
-    was_training = model.training
+    original_modes = {module: module.training for module in model.modules()}
 
     if len(available_classes) < n_way:
         raise Exception(f"number of classes available ({available_classes}) is less than n_way ({n_way})!")
@@ -44,7 +45,8 @@ def evaluate(model, dataset, class_index, available_classes, n_way, k_shot, q_qu
 
 
     finally:
-        model.train(was_training)
+        for module, mode in original_modes.items():
+            module.training = mode
 
     mean_accuracy = np.mean(episode_accuracies)
 
@@ -73,36 +75,97 @@ def evaluate(model, dataset, class_index, available_classes, n_way, k_shot, q_qu
     return mean_accuracy, ci_half_width, metrics
 
 
+def _class_id(value):
+    """Normalize PathMNIST ids, ``class_3`` strings, or display names to ids."""
+    if torch.is_tensor(value):
+        value = value.item()
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    text = str(value).strip()
+    match = re.fullmatch(r"class[_\s-]*(\d+)", text, flags=re.IGNORECASE)
+    if match:
+        return int(match.group(1))
+    if text in CLASS_MAPPING_NAMES:
+        return int(CLASS_MAPPING_NAMES[text])
+    raise ValueError(f"Cannot map retrieval class label {value!r} to a PathMNIST class id")
+
+
+def k_retrieval_metrics(model, test_images, test_labels, support_collection, k, device):
+    """Compute macro Precision@K and Recall@K for same-class retrieval.
+
+    ``test_labels`` are consumed only after each image embedding is generated;
+    labels are never passed to the embedding model or Chroma query. Recall uses
+    the number of relevant support records for that query's class as denominator.
+    """
+    if isinstance(k, bool) or int(k) < 1:
+        raise ValueError("k must be a positive integer")
+    if len(test_images) != len(test_labels):
+        raise ValueError("test_images and test_labels must have equal lengths")
+    if len(test_images) == 0:
+        raise ValueError("At least one test image is required")
+    support_count = int(support_collection.count())
+    if support_count < 1:
+        raise ValueError("support_collection is empty")
+
+    support_metadata = support_collection.get(include=["metadatas"]).get("metadatas") or []
+    relevant_counts = {}
+    for metadata in support_metadata:
+        class_id = _class_id(metadata.get("class", metadata.get("class_id")))
+        relevant_counts[class_id] = relevant_counts.get(class_id, 0) + 1
+
+    original_modes = {module: module.training for module in model.modules()}
+    precisions, recalls = [], []
+    try:
+        model.eval()
+        with torch.inference_mode():
+            for image_tensor, true_label in zip(test_images, test_labels):
+                if image_tensor.ndim == 3:
+                    image_tensor = image_tensor.unsqueeze(0)
+                if image_tensor.ndim != 4 or image_tensor.shape[0] != 1:
+                    raise ValueError("Each test image must have shape (C,H,W) or (1,C,H,W)")
+                embedding = model(image_tensor.to(device))
+                if embedding.ndim != 2 or embedding.shape[0] != 1:
+                    raise ValueError("model must return a single (1,D) embedding")
+                query = embedding[0].detach().cpu().float().numpy().tolist()
+                n_results = min(int(k), support_count)
+                result = support_collection.query(
+                    query_embeddings=[query], n_results=n_results, include=["metadatas"]
+                )
+                metadata = (result.get("metadatas") or [[]])[0]
+                if not metadata:
+                    continue
+                true_id = _class_id(true_label)
+                relevant_retrieved = sum(
+                    _class_id(item.get("class", item.get("class_id"))) == true_id
+                    for item in metadata
+                )
+                precisions.append(relevant_retrieved / len(metadata))
+                denominator = relevant_counts.get(true_id, 0)
+                recalls.append(relevant_retrieved / denominator if denominator else 0.0)
+    finally:
+        for module, training_mode in original_modes.items():
+            module.training = training_mode
+
+    if not precisions:
+        raise ValueError("No retrieval results were returned for the test images")
+    return {
+        "precision_at_k": float(np.mean(precisions)),
+        "recall_at_k": float(np.mean(recalls)),
+        "n_queries": len(precisions),
+        "k": int(k),
+    }
+
+
 def k_retrieval_precision(model, test_images, test_labels, support_collection, k, device):
+    """Backward-compatible Precision@K interface."""
+    return k_retrieval_metrics(model, test_images, test_labels, support_collection, k, device)["precision_at_k"]
 
-    was_training = model.training
-    model.eval()
 
-    precisions = []
-
-    with torch.no_grad():
-        for image_tensor, true_label in zip(test_images, test_labels):
-            if image_tensor.dim() == 3:
-                image_tensor = image_tensor.unsqueeze(0)
-            image_tensor = image_tensor.to(device)
-            embedding = model(image_tensor)
-            np_embedding = embedding.squeeze().cpu().numpy().tolist()
-
-            results = support_collection.query(query_embeddings = [np_embedding], n_results = k, include = ['metadatas'])
-            retrieved_classes = [m['class'] for m in CLASS_MAPPING_NAMES[results['metadatas'][0]]]
-
-            assert isinstance(retrieved_classes[0], int), "Retrieved classes are not integers labels."
-
-            correct = sum(1 for c in retrieved_classes if c == int(true_label))
-
-            retrieved_count = len(retrieved_classes)
-            if retrieved_count == 0:
-                continue
-
-            precisions.append(correct / retrieved_count)
-
-    model.train(was_training)
-    return float(np.mean(precisions))
+def k_retrieval_recall(model, test_images, test_labels, support_collection, k, device):
+    """Macro Recall@K; relevant support records are defined by class match."""
+    return k_retrieval_metrics(model, test_images, test_labels, support_collection, k, device)["recall_at_k"]
 
 def distance_threshold(model, dataset, class_index, available_classes, n_way, k_shot, q_query, proto_collection, n_episodes = 200, percentile = 95, device = None):
     if device is None:

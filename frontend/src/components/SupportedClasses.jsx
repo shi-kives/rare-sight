@@ -6,12 +6,14 @@ import styles from './SupportedClasses.module.css';
 const SupportedClasses = ({ newAddedClass }) => {
   const { user } = useAuth();
   const [classes, setClasses] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     listClassesApi()
       .then((items) => { if (active) setClasses(items.map((item) => item.name).sort()); })
-      .catch((error) => { if (import.meta.env.DEV) console.error('Could not load registered classes:', error); });
+      .catch((error) => { if (import.meta.env.DEV) console.error('Could not load registered classes:', error); })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [newAddedClass]);
 
@@ -36,7 +38,7 @@ const SupportedClasses = ({ newAddedClass }) => {
         </div>
       ) : (
         <p className={styles.emptyNote}>
-          Could not load registered classes. Check the API connection.
+          {loading ? 'Loading registered classes...' : 'Could not load registered classes. Check the API connection.'}
         </p>
       )}
 
